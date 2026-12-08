@@ -68,22 +68,9 @@ public class OrderSummary {
    * @return the formatted summary, with lines separated by {@code \n}
    */
   public static String summarize(String customer, String[] itemNames, double[] itemPrices) {
-    double subtotal = 0.0;
-    for (int i = 0; i < itemPrices.length; i++) {
-      subtotal += itemPrices[i];
-    }
-
-    int premiumCount = 0;
-    for (int i = 0; i < itemPrices.length; i++) {
-      if (itemPrices[i] >= PREMIUM_PRICE) {
-        premiumCount++;
-      }
-    }
-
-    double discount = 0.0;
-    if (subtotal > DISCOUNT_THRESHOLD) {
-      discount = subtotal * DISCOUNT_RATE;
-    }
+    double subtotal = computeSubtotal(itemPrices);
+    int premiumCount = countPremiumItems(itemPrices);
+    double discount = computeDiscount(subtotal);
     double taxable = subtotal - discount;
     double tax = taxable * TAX_RATE;
     double total = taxable + tax;
@@ -104,5 +91,49 @@ public class OrderSummary {
     report.append(String.format(Locale.US, "Tax: $%.2f\n", tax));
     report.append(String.format(Locale.US, "Total: $%.2f", total));
     return report.toString();
+  }
+
+  /**
+   * Adds up the prices of every item in an order.
+   *
+   * @param itemPrices the price of each item
+   * @return the sum of the prices, before any discount or tax
+   */
+  private static double computeSubtotal(double[] itemPrices) {
+    double subtotal = 0.0;
+    for (int i = 0; i < itemPrices.length; i++) {
+      subtotal += itemPrices[i];
+    }
+    return subtotal;
+  }
+
+  /**
+   * Counts the items that are expensive enough to be premium items.
+   *
+   * @param itemPrices the price of each item
+   * @return the number of prices that are at least {@link #PREMIUM_PRICE}
+   */
+  private static int countPremiumItems(double[] itemPrices) {
+    int premiumCount = 0;
+    for (int i = 0; i < itemPrices.length; i++) {
+      if (itemPrices[i] >= PREMIUM_PRICE) {
+        premiumCount++;
+      }
+    }
+    return premiumCount;
+  }
+
+  /**
+   * Works out the discount earned by an order with the given subtotal.
+   *
+   * @param subtotal the order's subtotal
+   * @return the amount to take off, which is 0 unless the subtotal is above
+   *     {@link #DISCOUNT_THRESHOLD}
+   */
+  private static double computeDiscount(double subtotal) {
+    if (subtotal > DISCOUNT_THRESHOLD) {
+      return subtotal * DISCOUNT_RATE;
+    }
+    return 0.0;
   }
 }
